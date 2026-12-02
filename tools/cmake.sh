@@ -21,6 +21,10 @@ declare -r ABS_INSTALL_DIR="${PACKAGE_WORK_DIR}/${REL_INSTALL_DIR}"
 
 # -- -- -- -- -- -- -- -- -- #
 
+# default compiler gcc/g++
+# run with -c|--clang to switch to LLVM/Clang
+declare MY_COMPILER="gcc/g++"
+
 function die() {
 	printf " ${BLDRED}ERROR${TXTRST}: ${@}\n" >&2
 	exit 7
@@ -36,23 +40,38 @@ function change_directory() {
 
 function print_help() {
 	printf " Known parameters:\n"
+	printf " -b|--build\n"
 	printf " -C|--configure\n"
-	printf " -c|--compile\n"
+	printf " -c|--clang\n"
+	printf " -d|--disable-ccache\n"
 	printf " -i|--install\n"
 	printf " -f|--fullclean\n"
 }
 
 # -- -- -- -- -- -- -- -- -- #
 
+declare configure=0
+declare build=0
+declare fullclean=0
+declare install=0
+declare stripbuild=0
+declare ccache=1
+
 # parsing command line parameters
 while [[ "${#}" -gt 0 ]]; do
 	case "${1}" in
+		-b|--build)
+			configure=1
+			build=1
+		;;
 		-C|--configure)
 			configure=1
 		;;
-		-c|--compile)
-			configure=1
-			compile=1
+		-c|--clang)
+			MY_COMPILER="LLVM/Clang"
+		;;
+		-d|--disable-ccache)
+			ccache=0
 		;;
 		-f|--fullclean)
 			fullclean=1
@@ -63,7 +82,7 @@ while [[ "${#}" -gt 0 ]]; do
 		;;
 		-i|--install)
 			configure=1
-			compile=1
+			build=1
 			install=1
 		;;
 #		--enable-*)
@@ -79,6 +98,24 @@ while [[ "${#}" -gt 0 ]]; do
 	esac
 	shift
 done
+
+if [[ "${MY_COMPILER}" = "gcc/g++" ]]; then
+	if [[ ${ccache} -eq 0 ]]; then
+		export CC="gcc"
+		export CXX="g++"
+	else
+		export CC="ccache gcc"
+		export CXX="ccache g++"
+	fi
+elif [[ "${MY_COMPILER}" = "LLVM/Clang" ]]; then
+	if [[ ${ccache} -eq 0 ]]; then
+		export CC="clang"
+		export CXX="clang++"
+	else
+		export CC="ccache clang"
+		export CXX="ccache clang++"
+	fi
+fi
 
 # -- -- -- -- -- -- -- -- -- #
 
@@ -119,8 +156,8 @@ function configure_action() {
 	local -r build_rules=${ABS_BUILD_DIR}/SLiM_rules.cmake
 
 	cat > "${build_rules}" <<- _EOF_ || die
-		set(CMAKE_C_COMPILE_OBJECT "gcc <DEFINES> <INCLUDES> ${CPPFLAGS} <FLAGS> -o <OBJECT> -c <SOURCE>" CACHE STRING "C compile command" FORCE)
-		set(CMAKE_CXX_COMPILE_OBJECT "g++ <DEFINES> <INCLUDES> ${CPPFLAGS} <FLAGS> -o <OBJECT> -c <SOURCE>" CACHE STRING "C++ compile command" FORCE)
+		set(CMAKE_C_COMPILE_OBJECT "${CC} <DEFINES> <INCLUDES> ${CPPFLAGS} <FLAGS> -o <OBJECT> -c <SOURCE>" CACHE STRING "C compile command" FORCE)
+		set(CMAKE_CXX_COMPILE_OBJECT "${CXX} <DEFINES> <INCLUDES> ${CPPFLAGS} <FLAGS> -o <OBJECT> -c <SOURCE>" CACHE STRING "C++ compile command" FORCE)
 	_EOF_
 
 	local PF='SLiM'
@@ -148,7 +185,7 @@ function configure_action() {
 	cmake "${cmakeargs[@]}" ${ABS_SOURCE_DIR}
 }
 
-function compile_action() {
+function build_action() {
 	printf "${BLDRED}BUILDING WITH CMAKE${TXTRST}\n"
 
 	change_directory "${ABS_BUILD_DIR}"
@@ -173,8 +210,8 @@ if [[ ${configure} -eq 1 ]]; then
 	configure_action
 fi
 
-if [[ ${compile} -eq 1 ]]; then
-	compile_action
+if [[ ${build} -eq 1 ]]; then
+	build_action
 fi
 
 if [[ ${install} -eq 1 ]]; then
