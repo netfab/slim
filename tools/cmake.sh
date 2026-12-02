@@ -14,7 +14,7 @@ declare -r REL_INSTALL_DIR='installdir'
 # absolute paths
 declare -r ABS_PREFIX_DEV_DIR='/var/tmp/devcxx'
 declare -r BUILDSYSTEM_WORK_DIR="${ABS_PREFIX_DEV_DIR}/cmake"
-declare -r PACKAGE_WORK_DIR="${BUILDSYSTEM_WORK_DIR}/SLiM"
+declare -r PACKAGE_WORK_DIR="${BUILDSYSTEM_WORK_DIR}/slim"
 declare -r ABS_BUILD_DIR="${PACKAGE_WORK_DIR}/${REL_BUILD_DIR}"
 declare -r ABS_SOURCE_DIR="${PWD%\/*}"
 declare -r ABS_INSTALL_DIR="${PACKAGE_WORK_DIR}/${REL_INSTALL_DIR}"
@@ -160,15 +160,12 @@ function configure_action() {
 		set(CMAKE_CXX_COMPILE_OBJECT "${CXX} <DEFINES> <INCLUDES> ${CPPFLAGS} <FLAGS> -o <OBJECT> -c <SOURCE>" CACHE STRING "C++ compile command" FORCE)
 	_EOF_
 
-	local PF='SLiM'
+	local PF='slim'
 	local common_config=${ABS_BUILD_DIR}/SLiM.cmake
 	local libdir='lib64'
 	cat > "${common_config}" <<- _EOF_ || die
 		set(LIB_SUFFIX ${libdir/lib} CACHE STRING "library path suffix" FORCE)
 		set(CMAKE_INSTALL_LIBDIR ${libdir} CACHE PATH "Output directory for libraries")
-		set(CMAKE_INSTALL_INFODIR "/usr/share/info" CACHE PATH "")
-		set(CMAKE_INSTALL_MANDIR "/usr/share/man" CACHE PATH "")
-		set(CMAKE_INSTALL_DOCDIR "/usr/share/doc/${PF}" CACHE PATH "")
 		set(CMAKE_USER_MAKE_RULES_OVERRIDE "${build_rules}" CACHE FILEPATH "SLiM override rules")
 		set(BUILD_SHARED_LIBS ON CACHE BOOL "")
 		set(CMAKE_COMPILE_WARNING_AS_ERROR OFF CACHE BOOL "")
@@ -180,7 +177,11 @@ function configure_action() {
 		-DUSE_PAM=yes
 		-DUSE_CONSOLEKIT=OFF
 		-DBUILD_SLIMLOCK=yes
-		-DCMAKE_INSTALL_PREFIX="/usr"
+		-DCMAKE_INSTALL_PREFIX="${ABS_INSTALL_DIR}"
+		-DCMAKE_INSTALL_DATADIR="usr/share"
+		-DCMAKE_INSTALL_DOCDIR="usr/share/doc/${PF}"
+		-DCMAKE_INSTALL_MANDIR="usr/share/man"
+		-DSYSTEMDDIR="lib/systemd"
 	)
 	cmake "${cmakeargs[@]}" ${ABS_SOURCE_DIR}
 }
@@ -196,8 +197,9 @@ function install_action() {
 	printf "${BLDRED}INSTALLING WITH CMAKE${TXTRST}\n"
 
 	change_directory "${ABS_BUILD_DIR}"
-	mkdir -p "${ABS_INSTALL_DIR}"
-	DESTDIR="${ABS_INSTALL_DIR}" cmake --install . || die "install failure"
+	#mkdir -p "${ABS_INSTALL_DIR}"
+	#DESTDIR="${ABS_INSTALL_DIR}" cmake --install . || die "install failure"
+	cmake --install . || die "install failure"
 }
 
 # -- -- -- -- -- -- -- -- -- #
