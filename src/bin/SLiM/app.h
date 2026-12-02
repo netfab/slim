@@ -13,6 +13,10 @@
 #ifndef _APP_H_
 #define _APP_H_
 
+#include "config.h"
+
+#include <string>
+
 #include <X11/Xlib.h>
 
 #ifdef USE_PAM

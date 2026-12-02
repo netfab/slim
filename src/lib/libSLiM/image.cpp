@@ -13,6 +13,8 @@
  *  xplanet 1.0.1, Copyright (C) 2002-04 Hari Nair <hari@alumni.caltech.edu>
  */
 
+#include "config.h"
+
 #include <cctype>
 #include <cmath>
 #include <cstdio>

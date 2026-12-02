@@ -1,0 +1,21 @@
+/*
+ * Only used by the cmake build system.
+ */
+
+#pragma once
+
+#cmakedefine NEEDS_BASENAME
+
+#cmakedefine HAVE_SHADOW
+
+#define APPNAME "@PROJECT_NAME@"
+
+#define VERSION "@PROJECT_VERSION@"
+
+#define PKGDATADIR "@PKGDATADIR@"
+
+#define SYSCONFDIR "@SYSCONFDIR@"
+
+#cmakedefine USE_PAM
+
+#cmakedefine USE_CONSOLEKIT

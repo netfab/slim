@@ -1,7 +1,13 @@
 cmake_minimum_required(VERSION 3.31.5 FATAL_ERROR)
 
+# Version
+set(SLIM_VERSION_MAJOR "1")
+set(SLIM_VERSION_MINOR "4")
+set(SLIM_VERSION_PATCH "1")
+set(SLIM_VERSION "${SLIM_VERSION_MAJOR}.${SLIM_VERSION_MINOR}.${SLIM_VERSION_PATCH}")
+
 set(PROJECT_NAME slim)
-project(${PROJECT_NAME})
+project(${PROJECT_NAME} VERSION ${SLIM_VERSION})
 
 #Pretty colors
 set(CMAKE_COLOR_MAKEFILE ON)
@@ -16,30 +22,18 @@ INCLUDE(CheckCXXCompilerFlag)
 INCLUDE(CheckTypeSize)
 INCLUDE(GNUInstallDirs)
 
-# Version
-set(SLIM_VERSION_MAJOR "1")
-set(SLIM_VERSION_MINOR "4")
-set(SLIM_VERSION_PATCH "1")
-set(SLIM_VERSION "${SLIM_VERSION_MAJOR}.${SLIM_VERSION_MINOR}.${SLIM_VERSION_PATCH}")
-
 set(PKGDATADIR "${CMAKE_INSTALL_FULL_DATADIR}/slim")
 set(SYSCONFDIR "/etc")
 set(SYSTEMDDIR "/lib/systemd")
 
-set(SLIM_DEFINITIONS)
 if(${CMAKE_SYSTEM_NAME} MATCHES "FreeBSD" OR
 		${CMAKE_SYSTEM_NAME} MATCHES "NetBSD" OR
 		${CMAKE_SYSTEM_NAME} MATCHES "OpenBSD"
 		)
-	set(SLIM_DEFINITIONS ${SLIM_DEFINITIONS} "-DNEEDS_BASENAME")
+	option(NEEDS_BASENAME "do not have standard basename" ON)
 else()
-	set(SLIM_DEFINITIONS ${SLIM_DEFINITIONS} "-DHAVE_SHADOW")
+	option(HAVE_SHADOW "have shadow" ON)
 endif()
-
-set(SLIM_DEFINITIONS ${SLIM_DEFINITIONS} "-DAPPNAME=\"${PROJECT_NAME}\"")
-set(SLIM_DEFINITIONS ${SLIM_DEFINITIONS} "-DVERSION=\"${SLIM_VERSION}\"")
-set(SLIM_DEFINITIONS ${SLIM_DEFINITIONS} "-DPKGDATADIR=\"${PKGDATADIR}\"")
-set(SLIM_DEFINITIONS ${SLIM_DEFINITIONS} "-DSYSCONFDIR=\"${SYSCONFDIR}\"")
 
 include_directories("${CMAKE_SOURCE_DIR}/src")
 
@@ -116,7 +110,7 @@ if(USE_PAM)
 	find_package(PAM)
 	if(PAM_FOUND)
 		message("\tPAM Found")
-		set(SLIM_DEFINITIONS ${SLIM_DEFINITIONS} "-DUSE_PAM")
+		option(USE_PAM "use PAM" ON)
 		target_link_libraries(slim ${PAM_LIBRARY})
 		target_link_libraries(libslim ${PAM_LIBRARY})
 		if(BUILD_SLIMLOCK)
@@ -143,7 +137,7 @@ if(USE_CONSOLEKIT)
 			target_link_libraries(slim ${DBUS_LIBRARIES})
 			include_directories(${DBUS_ARCH_INCLUDE_DIR})
 			include_directories(${DBUS_INCLUDE_DIR})
-			set(SLIM_DEFINITIONS ${SLIM_DEFINITIONS} "-DUSE_CONSOLEKIT")
+			option(USE_CONSOLEKIT "use CONSOLEKIT" ON)
 			target_link_libraries(slim ${CKCONNECTOR_LIBRARIES})
 			include_directories(${CKCONNECTOR_INCLUDE_DIR})
 		else(DBUS_FOUND)
@@ -163,7 +157,11 @@ find_library(RT_LIB rt)
 find_library(CRYPTO_LIB crypt)
 find_package(Threads)
 
-add_definitions(${SLIM_DEFINITIONS})
+configure_file(
+	${CMAKE_CURRENT_SOURCE_DIR}/cmake/config.h.in
+	${CMAKE_CURRENT_BINARY_DIR}/config.h
+	@ONLY
+)
 
 #Set up include dirs with all found packages
 include_directories(
