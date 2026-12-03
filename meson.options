@@ -1,0 +1,3 @@
+option('pam', type: 'boolean', value: false, description: 'Linux-PAM support')
+option('slimlock', type: 'boolean', value: false, description: 'build slimlock (requires PAM)')
+option('systemddir', type: 'string', value: '', description: 'systemd unit file installation default directory')
