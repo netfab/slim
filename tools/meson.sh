@@ -182,6 +182,7 @@ function configure_action() {
 		-Dwerror=false # FIXME
 		-Db_asneeded=true
 		--prefix="${ABS_INSTALL_DIR}"
+		--sysconfdir=etc
 		--bindir=usr/bin
 		--libdir=usr/lib64
 		--datadir=usr/share

@@ -78,7 +78,17 @@ if enable_pam
   pam_dep = dependency('pam', required: true)
 endif
 
+#! absolute path for config.h
+slim_sysconfdir_absolute = slim_sysconfdir
+if not fs.is_absolute(slim_sysconfdir)
+  slim_sysconfdir_absolute = slim_prefix / slim_sysconfdir
+endif
 
+#! absolute path for config.h
+slim_datadir_absolute = slim_datadir
+if not fs.is_absolute(slim_datadir)
+  slim_datadir_absolute = slim_prefix / slim_datadir
+endif
 
 #! ---
 #! --- generate config.h
@@ -87,8 +97,8 @@ define_string_array = [
   ['APPNAME', meson.project_name()],
   ['PACKAGE_URL', 'https://framagit.org/netfab/slim'],
   ['VERSION', meson.project_version()],
-  ['SYSCONFDIR', slim_sysconfdir],
-  ['PKGDATADIR', slim_datadir / meson.project_name()],
+  ['SYSCONFDIR', slim_sysconfdir_absolute],
+  ['PKGDATADIR', slim_datadir_absolute / meson.project_name()],
 ]
 
 define_flag_array = []
@@ -327,6 +337,7 @@ summary(
 summary(
   {
      'prefix': slim_prefix,
+     'sysconfdir': slim_sysconfdir,
      'bindir': slim_bindir,
      'libdir': slim_libdir,
     'datadir': slim_datadir,
